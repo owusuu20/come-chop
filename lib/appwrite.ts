@@ -1,13 +1,32 @@
-import { Account, Databases, Avatars, Client, ID, Query, Models } from "react-native-appwrite";
+import {
+    Account,
+    Databases,
+    Avatars,
+    Client,
+    ID,
+    Query,
+    Storage,
+} from "react-native-appwrite";
 
+import type { GetMenuParams, User, Category, MenuItem } from "@/type";
+
+/* ---------------- CONFIG ---------------- */
 export const appwriteConfig = {
     endpoint: process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT!,
     projectId: process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID!,
     platform: "com.ogcreation.comechop",
+
     databaseId: "6960538400071290a6d7",
+    bucketId: "6966f0b400354ab46989",
+
     userCollectionId: "6960541f000cf02767f3",
+    categoriesCollectionId: "6966eace001f8fff36ea",
+    menuCollectionId: "69683cd80024bee82940",
+    customizationsCollectionId: "6966edbf001f9645a935",
+    menuCustomizationsCollectionId: "6966ef64002a8ae194ac",
 };
 
+/* ---------------- CLIENT ---------------- */
 export const client = new Client()
     .setEndpoint(appwriteConfig.endpoint)
     .setProject(appwriteConfig.projectId)
@@ -15,16 +34,10 @@ export const client = new Client()
 
 export const account = new Account(client);
 export const databases = new Databases(client);
+export const storage = new Storage(client);
 export const avatars = new Avatars(client);
 
-// ✅ User type extends Models.Document and stores avatar as string
-export type User = Models.Document & {
-    accountId: string;
-    name: string;
-    email: string;
-    avatar: string;
-};
-
+/* ---------------- AUTH ---------------- */
 export type CreateUserParams = {
     email: string;
     password: string;
@@ -36,69 +49,83 @@ export type SignInParams = {
     password: string;
 };
 
-export const createUser = async ({ email, password, name }: CreateUserParams) => {
-    try {
-        const newAccount = await account.create(ID.unique(), email, password, name);
-        if (!newAccount) throw new Error("Failed to create account");
+export const createUser = async ({
+                                     email,
+                                     password,
+                                     name,
+                                 }: CreateUserParams) => {
+    const newAccount = await account.create(ID.unique(), email, password, name);
 
-        await signIn({ email, password });
+    await signIn({ email, password });
 
-        // Convert URL to string
-        const avatarUrl = avatars.getInitialsURL(name).toString();
+    const avatarUrl = avatars.getInitialsURL(name).toString();
 
-        const userDocument = await databases.createDocument<User>(
-            appwriteConfig.databaseId,
-            appwriteConfig.userCollectionId,
-            ID.unique(),
-            {
-                accountId: newAccount.$id,
-                name,
-                email,
-                avatar: avatarUrl,
-            }
-        );
-
-        return userDocument;
-    } catch (e: any) {
-        throw new Error(e?.message || "Error creating user");
-    }
+    return databases.createDocument<User>(
+        appwriteConfig.databaseId,
+        appwriteConfig.userCollectionId,
+        ID.unique(),
+        {
+            accountId: newAccount.$id,
+            name,
+            email,
+            avatar: avatarUrl,
+        } as any
+    );
 };
 
 export const signIn = async ({ email, password }: SignInParams) => {
-    try {
-        const session = await account.createEmailPasswordSession(email, password);
-        return session;
-    } catch (e: any) {
-        throw new Error(e?.message || "Error signing in");
-    }
-};
-
-export const getUser = async () => {
-    try {
-        return await account.get();
-    } catch (e: any) {
-        throw new Error(e?.message || "Error fetching user");
-    }
+    return account.createEmailPasswordSession(email, password);
 };
 
 export const getCurrentUser = async (): Promise<User | null> => {
     try {
         const currentAccount = await account.get();
-        if (!currentAccount) throw new Error("No current account found");
 
-        const currentUser = await databases.listDocuments<User>(
+        const users = await databases.listDocuments<User>(
             appwriteConfig.databaseId,
             appwriteConfig.userCollectionId,
             [Query.equal("accountId", currentAccount.$id)]
         );
 
-        if (!currentUser || currentUser.documents.length === 0) {
-            return null;
-        }
-
-        return currentUser.documents[0];
-    } catch (e: any) {
-        console.error("getCurrentUser error:", e);
+        return users.documents[0] ?? null;
+    } catch {
         return null;
+    }
+};
+
+/* ---------------- GET MENU ---------------- */
+export const getMenu = async ({
+                                  category,
+                                  query,
+                              }: GetMenuParams): Promise<MenuItem[]> => {
+    try {
+        const queries: string[] = [];
+
+        if (category) queries.push(Query.equal("categories", category));
+        if (query) queries.push(Query.search("name", query));
+
+        const menus = await databases.listDocuments<MenuItem>(
+            appwriteConfig.databaseId,
+            appwriteConfig.menuCollectionId,
+            queries
+        );
+
+        return menus.documents;
+    } catch (e) {
+        throw new Error((e as Error).message);
+    }
+};
+
+/* ---------------- GET CATEGORIES ---------------- */
+export const getCategories = async (): Promise<Category[]> => {
+    try {
+        const categories = await databases.listDocuments<Category>(
+            appwriteConfig.databaseId,
+            appwriteConfig.categoriesCollectionId
+        );
+
+        return categories.documents;
+    } catch (e) {
+        throw new Error((e as Error).message);
     }
 };

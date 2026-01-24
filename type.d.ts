@@ -1,4 +1,8 @@
+import type { ImageSourcePropType } from "react-native";
+import type { ReactNode } from "react";
 import { Models } from "react-native-appwrite";
+
+/* ---------------- APPWRITE DOCUMENT TYPES ---------------- */
 
 export interface MenuItem extends Models.Document {
     name: string;
@@ -7,7 +11,9 @@ export interface MenuItem extends Models.Document {
     description: string;
     calories: number;
     protein: number;
-    rating: number;
+
+    ratings: number; // ✅ KEEP AS ratings (your request)
+
     type: string;
 }
 
@@ -17,10 +23,13 @@ export interface Category extends Models.Document {
 }
 
 export interface User extends Models.Document {
+    accountId: string; // ✅ IMPORTANT (because you're saving it in createUser)
     name: string;
     email: string;
     avatar: string;
 }
+
+/* ---------------- CART TYPES ---------------- */
 
 export interface CartCustomization {
     id: string;
@@ -49,33 +58,35 @@ export interface CartStore {
     getTotalPrice: () => number;
 }
 
-interface TabBarIconProps {
+/* ---------------- COMPONENT PROPS (OPTIONAL EXPORTS) ---------------- */
+
+export interface TabBarIconProps {
     focused: boolean;
     icon: ImageSourcePropType;
     title: string;
 }
 
-interface PaymentInfoStripeProps {
+export interface PaymentInfoStripeProps {
     label: string;
     value: string;
     labelStyle?: string;
     valueStyle?: string;
 }
 
-interface CustomButtonProps {
+export interface CustomButtonProps {
     onPress?: () => void;
     title?: string;
     style?: string;
-    leftIcon?: React.ReactNode;
+    leftIcon?: ReactNode;
     textStyle?: string;
     isLoading?: boolean;
 }
 
-interface CustomHeaderProps {
+export interface CustomHeaderProps {
     title?: string;
 }
 
-interface CustomInputProps {
+export interface CustomInputProps {
     placeholder?: string;
     value?: string;
     onChangeText?: (text: string) => void;
@@ -84,24 +95,26 @@ interface CustomInputProps {
     keyboardType?: "default" | "email-address" | "numeric" | "phone-pad";
 }
 
-interface ProfileFieldProps {
+export interface ProfileFieldProps {
     label: string;
     value: string;
     icon: ImageSourcePropType;
 }
 
-interface CreateUserParams {
+/* ---------------- REQUEST PARAM TYPES ---------------- */
+
+export interface CreateUserParams {
     email: string;
     password: string;
     name: string;
 }
 
-interface SignInParams {
+export interface SignInParams {
     email: string;
     password: string;
 }
 
-interface GetMenuParams {
-    category: string;
-    query: string;
+export interface GetMenuParams {
+    category?: string; // ✅ optional
+    query?: string;    // ✅ optional
 }
